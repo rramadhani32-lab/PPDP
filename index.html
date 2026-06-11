@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PPDP KRS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f0f4f8;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: #1e3a8a;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            max-width: 1000px;
+            margin: 0 auto;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .control-panel, .preview-panel {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            flex: 1;
+            min-width: 320px;
+            max-width: 450px;
+        }
+
+        .preview-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .form-group input[type="text"], .form-group input[type="file"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        .note { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 12px;
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .btn:hover { background-color: #1d4ed8; }
+        .btn-download { background-color: #10b981; margin-top: 20px; }
+        .btn-download:hover { background-color: #059669; }
+
+        canvas {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            background: #e2e8f0;
+        }
+
+        /* --- Style untuk Pop-up Editor Foto --- */
+        #cropModal {
+            display: none; /* Sembunyikan secara default */
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.85);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .crop-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .image-wrapper {
+            max-height: 60vh;
+            margin-bottom: 20px;
+        }
+
+        .image-wrapper img {
+            max-width: 100%;
+            display: block;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Petugas Pemutakhiran Data Pemilihan Kepala Desa Karangsambung 2026 - 2034</h1>
+        <p>Pembuatan ID Card PPDP Karangsambung Periode 2026-2034</p>
+    </header>
+
+    <div class="main-container">
+        <div class="control-panel">
+            <div class="form-group">
+                <label for="inputNama">Nama Lengkap Petugas</label>
+                <input type="text" id="inputNama" placeholder="Masukkan nama petugas..." value="NAMA PETUGAS">
+            </div>
+
+            <div class="form-group">
+                <label for="inputFoto">Foto Petugas</label>
+                <input type="file" id="inputFoto" accept="image/*">
+                <p class="note">Pilih foto, lalu sesuaikan ukurannya.</p>
+            </div>
+
+            <button type="button" class="btn" id="btnGenerate">Generate</button>
+        </div>
+
+        <div class="preview-panel">
+            <h3 style="margin-bottom: 15px; color: #475569; font-size: 15px;">Preview ID Card</h3>
+            <canvas id="idCardCanvas"></canvas>
+            <button type="button" class="btn btn-download" id="btnDownload">Download ID Card (PNG)</button>
+        </div>
+    </div>
+
+    <div id="cropModal">
+        <div class="crop-container">
+            <h3 style="margin-bottom: 15px; color: #1e3a8a;">Sesuaikan Posisi & Ukuran Foto</h3>
+            <p class="note" style="margin-bottom: 10px;">Gunakan scroll mouse untuk zoom-in/out, dan drag untuk menggeser foto.</p>
+            <div class="image-wrapper">
+                <img id="imageToCrop" src="">
+            </div>
+            <div class="modal-actions">
+                <button class="btn" style="background: #ef4444;" id="btnCancelCrop">Batal</button>
+                <button class="btn" style="background: #10b981;" id="btnSaveCrop">Terapkan Foto</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    
+   <script>
+        const canvas = document.getElementById('idCardCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Resolusi HD
+        const scale = 4; 
+        const cardWidth = 400;
+        const cardHeight = 600;
+
+        canvas.width = cardWidth * scale;
+        canvas.height = cardHeight * scale;
+        canvas.style.width = cardWidth + 'px';
+        canvas.style.height = cardHeight + 'px';
+
+        // Elements
+        const inputNama = document.getElementById('inputNama');
+        const inputFoto = document.getElementById('inputFoto');
+        const btnGenerate = document.getElementById('btnGenerate');
+        const btnDownload = document.getElementById('btnDownload');
+        
+        // Modal Elements
+        const cropModal = document.getElementById('cropModal');
+        const imageToCrop = document.getElementById('imageToCrop');
+        const btnCancelCrop = document.getElementById('btnCancelCrop');
+        const btnSaveCrop = document.getElementById('btnSaveCrop');
+
+        let userPhotoImg = null;
+        let templateImg = null;
+        let cropper = null;
+
+        // Load Template
+        const templateImgSrc = 'image_0.png';
+        function loadTemplate() {
+            templateImg = new Image();
+            templateImg.src = templateImgSrc;
+            templateImg.onload = drawIDCard;
+        }
+
+        window.addEventListener('DOMContentLoaded', loadTemplate);
+
+        // Ketika user pilih foto
+        inputFoto.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    imageToCrop.src = event.target.result;
+                    cropModal.style.display = 'flex'; 
+
+                    if (cropper) cropper.destroy();
+                    
+                    cropper = new Cropper(imageToCrop, {
+                        aspectRatio: 3 / 4,
+                        viewMode: 1,
+                        dragMode: 'move',
+                        autoCropArea: 1,
+                        restore: false,
+                        guides: true,
+                        center: true,
+                        highlight: false,
+                        cropBoxMovable: true,
+                        cropBoxResizable: true,
+                        toggleDragModeOnDblclick: false,
+                    });
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Batal Crop
+        btnCancelCrop.addEventListener('click', () => {
+            cropModal.style.display = 'none';
+            inputFoto.value = ''; 
+        });
+
+        // Fungsi untuk scroll otomatis ke hasil preview (KHUSUS HP)
+        function scrollToPreview() {
+            if (window.innerWidth <= 768) {
+                document.querySelector('.preview-panel').scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'start' 
+                });
+            }
+        }
+
+        // Simpan Hasil Crop
+        btnSaveCrop.addEventListener('click', () => {
+            if (!cropper) return;
+            
+            const croppedCanvas = cropper.getCroppedCanvas({
+                width: 600,
+                height: 800
+            });
+
+            const img = new Image();
+            img.onload = () => {
+                userPhotoImg = img;
+                cropModal.style.display = 'none';
+                drawIDCard();
+                scrollToPreview(); // Panggil fungsi scroll
+            };
+            img.src = croppedCanvas.toDataURL('image/png');
+        });
+
+        // Event Generate & Enter
+        btnGenerate.addEventListener('click', () => {
+            drawIDCard();
+            scrollToPreview(); // Panggil fungsi scroll
+        });
+        
+        inputNama.addEventListener('keypress', (e) => { 
+            if (e.key === 'Enter') {
+                drawIDCard();
+                scrollToPreview(); // Panggil fungsi scroll
+            }
+        });
+
+        function drawIDCard() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (!templateImg) return;
+
+            ctx.save();
+            ctx.scale(scale, scale);
+
+            // 1. Gambar Template
+            ctx.drawImage(templateImg, 0, 0, cardWidth, cardHeight);
+
+            // 2. Gambar Foto Petugas
+            const photoWidth = 210;  
+            const photoHeight = 280; 
+            const photoX = (cardWidth - photoWidth) / 2;
+            const photoY = 190;      
+
+            if (userPhotoImg) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.roundRect(photoX, photoY, photoWidth, photoHeight, 10);
+                ctx.clip();
+                ctx.drawImage(userPhotoImg, photoX, photoY, photoWidth, photoHeight);
+                ctx.restore();
+            }
+
+            // 3. Gambar Nama Petugas
+            const namaPetugas = inputNama.value.trim().toUpperCase() || "NAMA PETUGAS";
+            const nameTextX = cardWidth / 2;
+            const nameTextY = 510;
+
+            ctx.fillStyle = '#0f172a';
+            let fontSize = 26;
+            ctx.font = `bold ${fontSize}px "Segoe UI", sans-serif`;
+            ctx.textAlign = 'center';
+            
+            while (ctx.measureText(namaPetugas).width > (cardWidth - 40) && fontSize > 16) {
+                fontSize -= 1;
+                ctx.font = `bold ${fontSize}px "Segoe UI", sans-serif`;
+            }
+            ctx.fillText(namaPetugas, nameTextX, nameTextY);
+
+            ctx.restore();
+        }
+
+        // Fungsi Download
+        btnDownload.addEventListener('click', function() {
+            drawIDCard();
+            const imageURI = canvas.toDataURL('image/png', 1.0);
+            const link = document.createElement('a');
+            const namaFile = inputNama.value.trim().toLowerCase().replace(/\s+/g, '_') || 'id_card';
+            link.download = `id_card_coklit_${namaFile}.png`;
+            link.href = imageURI;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+    </script>
+</body>
+</html>
