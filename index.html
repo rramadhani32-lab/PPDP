@@ -360,10 +360,23 @@
             ctx.restore();
         }
 
-        // Fungsi Download
+        // Fungsi Download (Diubah khusus untuk ukuran cetak 78x123 mm)
         btnDownload.addEventListener('click', function() {
             drawIDCard();
-            const imageURI = canvas.toDataURL('image/png', 1.0);
+            
+            // 1. Buat canvas bayangan khusus untuk proses download
+            const printCanvas = document.createElement('canvas');
+            const printCtx = printCanvas.getContext('2d');
+            
+            // 2. Atur ukuran canvas bayangan ke 78x123 mm (300 DPI = 921 x 1453 pixel)
+            printCanvas.width = 921;  // Setara 78 mm
+            printCanvas.height = 1453; // Setara 123 mm
+            
+            // 3. Pindahkan gambar dari layar ke canvas bayangan agar ukurannya menyesuaikan
+            printCtx.drawImage(canvas, 0, 0, printCanvas.width, printCanvas.height);
+            
+            // 4. Download gambar dari canvas bayangan (bukan canvas utama)
+            const imageURI = printCanvas.toDataURL('image/png', 1.0);
             const link = document.createElement('a');
             const namaFile = inputNama.value.trim().toLowerCase().replace(/\s+/g, '_') || 'id_card';
             link.download = `id_card_coklit_${namaFile}.png`;
